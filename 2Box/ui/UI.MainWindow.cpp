@@ -17,13 +17,18 @@ import UI.Core;
 
 namespace ui
 {
-	static constexpr float DESIRED_WIDTH = 1024.f;
+	static constexpr float DESIRED_WIDTH = 1166.f;
 	static constexpr float DESIRED_HEIGHT = 768.f;
 
 	static constexpr UINT TRAY_ID = 1;
 	static constexpr UINT TRAY_MESSAGE = WM_USER + 9527;
 
-	MainWindow::MainWindow() : WindowBase({MainApp::appName})
+	// 固定窗口尺寸：去掉可调整边框（WS_THICKFRAME）和最大化按钮，保留标题栏/最小化/关闭
+	static constexpr DWORD FIXED_WINDOW_STYLE = WS_OVERLAPPEDWINDOW & ~WS_THICKFRAME & ~WS_MAXIMIZEBOX;
+
+	MainWindow::MainWindow() : WindowBase(WindowCreateParam{
+		                           .title = MainApp::appTitle,
+		                           .dwStyle = FIXED_WINDOW_STYLE})
 	{
 		setExitAppWhenWindowDestroyed(true);
 		initWindow();
@@ -44,11 +49,12 @@ namespace ui
 		});
 		m_btnToTray.setDrawCallback(std::bind(&MainWindow::drawToTryBtn, this, std::placeholders::_1, std::placeholders::_2));
 
-		// 加载已保存的背景图片设置（仅影响界面显示）；图片使用 Env\data 下的副本，避免原图被删除后失效
+		// 加载已保存的背景图片设置（仅影响界面显示）；自定义图片使用 Env\data 下的副本，避免原图被删除后失效
 		try
 		{
 			if (const std::optional<std::wstring> backgroundSetting = biz::get_app_setting(BACKGROUND_IMAGE_SETTING_NAME);
-				backgroundSetting.has_value() && !backgroundSetting->empty())
+				backgroundSetting.has_value() && !backgroundSetting->empty() &&
+				*backgroundSetting != std::wstring{DEFAULT_BACKGROUND_SETTING_VALUE})
 			{
 				namespace fs = std::filesystem;
 				const fs::path dataDir{biz::app_data_dir()};
@@ -64,16 +70,47 @@ namespace ui
 					}
 					else
 					{
-						biz::set_app_setting(BACKGROUND_IMAGE_SETTING_NAME, L"");
+						biz::set_app_setting(BACKGROUND_IMAGE_SETTING_NAME, DEFAULT_BACKGROUND_SETTING_VALUE);
 						imagePath.clear();
 					}
 				}
 				if (!imagePath.empty() && (!fs::exists(imagePath) || !ui::set_app_background_image(imagePath.native())))
 				{
-					// 数据目录中的副本缺失或无法解码，清除无效设置
-					biz::set_app_setting(BACKGROUND_IMAGE_SETTING_NAME, L"");
+					// 数据目录中的副本缺失或无法解码，回退到内嵌默认背景
+					biz::set_app_setting(BACKGROUND_IMAGE_SETTING_NAME, DEFAULT_BACKGROUND_SETTING_VALUE);
 					ui::remove_background_image_files(dataDir.native());
+					ui::set_default_app_background_image();
 				}
+			}
+			else if (!backgroundSetting.has_value() ||
+			         std::wstring_view{*backgroundSetting} == DEFAULT_BACKGROUND_SETTING_VALUE)
+			{
+				// 首次运行或当前正在使用内嵌背景时加载默认背景图；
+				// 用户主动清除背景时会保存空字符串，此时不再启用默认背景
+				ui::set_default_app_background_image();
+			}
+		}
+		catch (...)
+		{
+		}
+
+		// 加载已保存的背景显示方式与不透明度（即使当前没有背景图片也保留设置，便于下次使用）
+		try
+		{
+			if (const std::optional<std::wstring> fitSetting = biz::get_app_setting(BACKGROUND_FIT_MODE_SETTING_NAME);
+				fitSetting.has_value())
+			{
+				const int mode = std::stoi(fitSetting.value());
+				if (mode >= static_cast<int>(BackgroundFitMode::Contain) &&
+					mode <= static_cast<int>(BackgroundFitMode::Stretch))
+				{
+					ui::set_background_fit_mode(static_cast<BackgroundFitMode>(mode));
+				}
+			}
+			if (const std::optional<std::wstring> opacitySetting = biz::get_app_setting(BACKGROUND_OPACITY_SETTING_NAME);
+				opacitySetting.has_value())
+			{
+				ui::set_background_opacity(static_cast<float>(std::stoi(opacitySetting.value())) / 100.f);
 			}
 		}
 		catch (...)
@@ -175,8 +212,8 @@ namespace ui
 			}
 			else
 			{
-				renderTarget->DrawTextW(MainApp::appName.data(),
-				                        static_cast<UINT32>(MainApp::appName.length()),
+				renderTarget->DrawTextW(MainApp::appTitle.data(),
+				                        static_cast<UINT32>(MainApp::appTitle.length()),
 				                        app().textFormat().pMainFormat,
 				                        D2D1::RectF(textXPos, textYPos, toTrayBthXPos, textYPos + m_titleTextHeight),
 				                        solidBrush);
@@ -530,8 +567,8 @@ namespace ui
 
 		m_titleTextHeight = 20.f;
 		m_pTitleLayout.reset();
-		if (SUCCEEDED(app().dWriteFactory()->CreateTextLayout(MainApp::appName.data(),
-			static_cast<UINT32>(MainApp::appName.size()),
+		if (SUCCEEDED(app().dWriteFactory()->CreateTextLayout(MainApp::appTitle.data(),
+			static_cast<UINT32>(MainApp::appTitle.size()),
 			app().textFormat().pMainFormat,
 			std::numeric_limits<float>::max(), std::numeric_limits<float>::max(),
 			&m_pTitleLayout)))
@@ -606,6 +643,8 @@ namespace ui
 			        desiredX + desiredWidth,
 			        desiredY + desiredHeight
 		        ), SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+		// 尺寸确定后锁定，禁止拖拽边框与系统贴靠改变窗口大小
+		lockCurrentSizeAsFixed();
 	}
 
 	void MainWindow::initTitleIcon()

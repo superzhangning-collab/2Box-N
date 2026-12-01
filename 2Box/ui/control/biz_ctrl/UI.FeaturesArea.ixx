@@ -4,6 +4,7 @@ import "sys_defs.h";
 import std;
 import UI.Core;
 import UI.Button;
+import UI.Slider;
 
 namespace ui
 {
@@ -20,7 +21,11 @@ namespace ui
 		void initialize();
 		void onSetBackgroundBtnClick();
 		void onClearBackgroundBtnClick();
+		void onBgModeBtnClick();
+		void onMonitorBtnClick();
+		void onBgOpacityChange(float value);
 		void updateBackgroundButtons();
+		void saveBackgroundUiSettings();
 
 	protected:
 		virtual void onResize(float width, float height) override;
@@ -37,7 +42,10 @@ namespace ui
 		float m_checkBoxTextHeight;
 		UniqueComPtr<IDWriteTextLayout> m_checkBoxTextLayout;
 		Button m_syncBtn{this};
+		Button m_monitorBtn{this};
 		Button m_setBackgroundBtn{this};
 		Button m_clearBackgroundBtn{this};
+		Button m_bgModeBtn{this};
+		Slider m_bgOpacitySlider{this};
 	};
 }

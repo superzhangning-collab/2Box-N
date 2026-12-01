@@ -254,7 +254,8 @@ namespace ui
 		m_btnRename->draw(renderCtx);
 		m_btnDelete->draw(renderCtx);
 
-		solidBrush->SetColor(D2D1::ColorF(0x666666));
+		// “进程数量”标签与数值均使用白色
+		solidBrush->SetColor(D2D1::ColorF(0xffffff));
 		constexpr std::wstring_view countLabel = L"进程数量：";
 		constexpr float countLabelTop = PADDING + TITLE_HEIGHT + LINE1_GAP;
 		renderTarget->DrawTextW(countLabel.data(),
@@ -263,7 +264,7 @@ namespace ui
 		                        D2D1::RectF(PADDING, countLabelTop,
 		                                    drawSize.width - PADDING, countLabelTop + COUNT_HEIGHT),
 		                        solidBrush);
-		solidBrush->SetColor(D2D1::ColorF(0x0078d4));
+		solidBrush->SetColor(D2D1::ColorF(0xffffff));
 		renderTarget->DrawTextW(m_strProcCount.c_str(),
 		                        static_cast<UINT32>(m_strProcCount.length()),
 		                        app().textFormat().pTipsFormat,
@@ -278,7 +279,8 @@ namespace ui
 			IDWriteTextFormat* const tipsFormat = app().textFormat().pTipsFormat;
 			const DWRITE_TEXT_ALIGNMENT oldAlignment = tipsFormat->GetTextAlignment();
 			tipsFormat->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_TRAILING);
-			solidBrush->SetColor(D2D1::ColorF(0x999999));
+			// 环境编号使用白色
+			solidBrush->SetColor(D2D1::ColorF(0xffffff));
 			renderTarget->DrawTextW(indexLabel.c_str(),
 			                        static_cast<UINT32>(indexLabel.length()),
 			                        tipsFormat,

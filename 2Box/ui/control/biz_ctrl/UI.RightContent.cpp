@@ -88,10 +88,15 @@ namespace ui
 		const UniqueComPtr<ID2D1SolidColorBrush>& solidBrush = renderCtx.brush;
 		const auto drawSize = size();
 
-		// 设置了背景图片时使用半透明白色底，让背景图片透出且保证文字可读
-		solidBrush->SetColor(ui::has_app_background_image()
-			                     ? D2D1::ColorF(0xf8f9fa, 0.78f)
-			                     : D2D1::ColorF(0xf8f9fa));
+		// 面板白底与背景不透明度反向联动：
+		// 背景 0% 时面板全不透明（普通外观），背景 100% 时面板全透明（图片原样呈现），中间线性过渡
+		float panelAlpha = 1.f;
+		if (ui::has_app_background_image())
+		{
+			const float remain = 1.f - ui::background_opacity();
+			panelAlpha = remain < 0.f ? 0.f : (remain > 1.f ? 1.f : remain);
+		}
+		solidBrush->SetColor(D2D1::ColorF(0xf8f9fa, panelAlpha));
 		renderTarget->FillRectangle(D2D1::RectF(0.f, 0.f, drawSize.width, drawSize.height), solidBrush);
 
 		m_featuresArea.draw(renderCtx);
@@ -102,7 +107,8 @@ namespace ui
 		}
 		else
 		{
-			solidBrush->SetColor(D2D1::ColorF(0));
+			// 右侧“用户须知 / 使用事项”文字统一使用深红色
+			solidBrush->SetColor(D2D1::ColorF(0xd32f2f));
 			renderTarget->DrawTextW(IMPORTANT_NOTICE.data(),
 			                        static_cast<UINT>(IMPORTANT_NOTICE.size()),
 			                        m_importantNoticeFormat,

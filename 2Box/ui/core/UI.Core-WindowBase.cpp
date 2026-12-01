@@ -122,6 +122,28 @@ namespace ui
 		             flag);
 	}
 
+	void WindowBase::lockCurrentSizeAsFixed()
+	{
+		RECT rc{};
+		if (m_hWnd && GetWindowRect(m_hWnd, &rc))
+		{
+			m_fixedWidth = rc.right - rc.left;
+			m_fixedHeight = rc.bottom - rc.top;
+		}
+	}
+
+	void WindowBase::onGetMinMaxInfo(LParam lParam)
+	{
+		if (m_fixedWidth > 0 && m_fixedHeight > 0)
+		{
+			MINMAXINFO* const info = reinterpret_cast<MINMAXINFO*>(lParam);
+			info->ptMinTrackSize.x = m_fixedWidth;
+			info->ptMinTrackSize.y = m_fixedHeight;
+			info->ptMaxTrackSize.x = m_fixedWidth;
+			info->ptMaxTrackSize.y = m_fixedHeight;
+		}
+	}
+
 	void WindowBase::invalidateRect(const D2D_RECT_F& rect)
 	{
 		const float deviceToPhysical = m_dpiInfo.deviceToPhysical;
@@ -514,6 +536,11 @@ namespace ui
 							InvalidateRect(hWnd, nullptr, FALSE);
 						}
 						return 0;
+					case WM_GETMINMAXINFO:
+						{
+							pWnd->onGetMinMaxInfo(lParam);
+						}
+						break;
 					case WM_NCCALCSIZE:
 						{
 							if (pWnd->onNcCalcSize(wParam, lParam))

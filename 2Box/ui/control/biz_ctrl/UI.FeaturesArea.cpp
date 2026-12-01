@@ -9,6 +9,7 @@ import "sys_defs.hpp";
 import Biz.Core;
 import MainApp;
 import UI.Core;
+import UI.MonitorWindow;
 
 namespace
 {
@@ -256,6 +257,7 @@ namespace
 	constexpr float GAP = 8.f;
 	constexpr float BUTTON_WIDTH = 78.f;
 	constexpr float BUTTON_HEIGHT = 36.f;
+	constexpr float SLIDER_WIDTH = 132.f;
 	constexpr float CHECKBOX_SIZE = 12.f;
 	constexpr float CHECK_BOX_X_POS = PADDING + BUTTON_WIDTH + GAP;
 	constexpr float CHECK_BOX_Y_POS = PADDING + (BUTTON_HEIGHT - CHECKBOX_SIZE) / 2;
@@ -322,7 +324,14 @@ namespace ui
 			MessageBoxW(owner()->nativeHandle(), SYNC_TIPS.data(), MainApp::appName.data(), MB_OK);
 		});
 
-		for (Button* bgBtn : {&m_setBackgroundBtn, &m_clearBackgroundBtn})
+		m_monitorBtn.setText(L"监控");
+		m_monitorBtn.setBackgroundColor(D2D1::ColorF(0xf0f0f0), Button::EState::Normal);
+		m_monitorBtn.setBackgroundColor(D2D1::ColorF(0xe0e0e0), Button::EState::Hover);
+		m_monitorBtn.setBackgroundColor(D2D1::ColorF(0xd5d5d5), Button::EState::Active);
+		m_monitorBtn.setTextColor(D2D1::ColorF(0x333333));
+		m_monitorBtn.setOnClick([this] { onMonitorBtnClick(); });
+
+		for (Button* bgBtn : {&m_setBackgroundBtn, &m_clearBackgroundBtn, &m_bgModeBtn})
 		{
 			bgBtn->setBackgroundColor(D2D1::ColorF(0xf0f0f0), Button::EState::Normal);
 			bgBtn->setBackgroundColor(D2D1::ColorF(0xe0e0e0), Button::EState::Hover);
@@ -332,6 +341,17 @@ namespace ui
 		m_clearBackgroundBtn.setText(L"清除背景");
 		m_setBackgroundBtn.setOnClick([this] { onSetBackgroundBtnClick(); });
 		m_clearBackgroundBtn.setOnClick([this] { onClearBackgroundBtnClick(); });
+		// 背景显示方式按钮：每点一次按 完整显示 -> 裁剪铺满 -> 拉伸铺满 循环切换
+		m_bgModeBtn.setOnClick([this] { onBgModeBtnClick(); });
+
+		// 背景不透明度滑轮
+		m_bgOpacitySlider.setValue(ui::background_opacity());
+		m_bgOpacitySlider.setTrackColor(D2D1::ColorF(0xe0e0e0));
+		m_bgOpacitySlider.setFillColor(D2D1::ColorF(0x0078d4));
+		m_bgOpacitySlider.setKnobColor(D2D1::ColorF(0xffffff));
+		m_bgOpacitySlider.setTextColor(D2D1::ColorF(0x666666));
+		m_bgOpacitySlider.setOnChange([this](float value) { onBgOpacityChange(value); });
+
 		updateBackgroundButtons();
 	}
 
@@ -339,6 +359,45 @@ namespace ui
 	{
 		m_setBackgroundBtn.setText(ui::has_app_background_image() ? L"更换背景" : L"设置背景");
 		m_clearBackgroundBtn.update();
+		m_bgModeBtn.setText(ui::background_fit_mode_name(ui::background_fit_mode()));
+		m_bgModeBtn.update();
+		m_bgOpacitySlider.setValue(ui::background_opacity());
+	}
+
+	void FeaturesArea::onBgModeBtnClick()
+	{
+		const BackgroundFitMode mode = ui::cycle_background_fit_mode();
+		m_bgModeBtn.setText(ui::background_fit_mode_name(mode));
+		m_bgModeBtn.update();
+		saveBackgroundUiSettings();
+		owner()->invalidateRect();
+	}
+
+	void FeaturesArea::onMonitorBtnClick()
+	{
+		ui::open_monitor_window();
+	}
+
+	void FeaturesArea::onBgOpacityChange(float value)
+	{
+		ui::set_background_opacity(value);
+		saveBackgroundUiSettings();
+		owner()->invalidateRect();
+	}
+
+	void FeaturesArea::saveBackgroundUiSettings()
+	{
+		try
+		{
+			biz::set_app_setting(ui::BACKGROUND_FIT_MODE_SETTING_NAME,
+			                     std::to_wstring(static_cast<int>(ui::background_fit_mode())));
+			biz::set_app_setting(ui::BACKGROUND_OPACITY_SETTING_NAME,
+			                     std::to_wstring(static_cast<int>(std::lround(ui::background_opacity() * 100.f))));
+		}
+		catch (...)
+		{
+			// 设置持久化失败不影响界面使用
+		}
 	}
 
 	void FeaturesArea::onSetBackgroundBtnClick()
@@ -423,15 +482,28 @@ namespace ui
 		m_tileCheckbox.setBounds(D2D1::RectF(CHECK_BOX_X_POS, CHECK_BOX_Y_POS, CHECK_BOX_X_POS + CHECKBOX_SIZE, CHECK_BOX_Y_POS + CHECKBOX_SIZE));
 		const float syncBtnXPos = CHECK_BOX_TIPS_X_POS + m_checkBoxTextWidth + PADDING * 4.f;
 		m_syncBtn.setBounds(D2D1::RectF(syncBtnXPos, PADDING, syncBtnXPos + BUTTON_WIDTH, PADDING + BUTTON_HEIGHT));
-		// 背景图片相关按钮优先靠右放置；窗口过窄时紧随“同步输入”按钮排列，避免重叠
-		const float setBtnXPosAfterSync = syncBtnXPos + BUTTON_WIDTH + GAP;
-		const float setBtnXPosRightAligned = width - PADDING - BUTTON_WIDTH - GAP - BUTTON_WIDTH;
-		const float setBtnXPos = setBtnXPosRightAligned >= setBtnXPosAfterSync ? setBtnXPosRightAligned : setBtnXPosAfterSync;
+		const float monitorBtnXPos = syncBtnXPos + BUTTON_WIDTH + GAP;
+		m_monitorBtn.setBounds(D2D1::RectF(monitorBtnXPos, PADDING,
+		                                   monitorBtnXPos + BUTTON_WIDTH, PADDING + BUTTON_HEIGHT));
+		// 背景图片相关控件优先靠右放置；窗口过窄时紧随“监控”按钮排列，避免重叠
+		const float rightEdge = width - PADDING;
+		const float setBtnXPosAfterSync = monitorBtnXPos + BUTTON_WIDTH + GAP;
+		const float bgBlockWidth = BUTTON_WIDTH * 4.f + GAP * 4.f + SLIDER_WIDTH;
+		const float setBtnXPosRightAligned = rightEdge - bgBlockWidth;
+		const float setBtnXPos = std::max(setBtnXPosRightAligned, setBtnXPosAfterSync);
 		m_setBackgroundBtn.setBounds(D2D1::RectF(setBtnXPos, PADDING,
 		                                         setBtnXPos + BUTTON_WIDTH, PADDING + BUTTON_HEIGHT));
 		const float clearBackgroundBtnXPos = setBtnXPos + BUTTON_WIDTH + GAP;
 		m_clearBackgroundBtn.setBounds(D2D1::RectF(clearBackgroundBtnXPos, PADDING,
 		                                           clearBackgroundBtnXPos + BUTTON_WIDTH, PADDING + BUTTON_HEIGHT));
+		const float bgModeBtnXPos = clearBackgroundBtnXPos + BUTTON_WIDTH + GAP;
+		m_bgModeBtn.setBounds(D2D1::RectF(bgModeBtnXPos, PADDING,
+		                                  bgModeBtnXPos + BUTTON_WIDTH, PADDING + BUTTON_HEIGHT));
+		// 滑轮宽度按剩余空间自适应，保证不会超出面板右边界
+		const float bgOpacityXPos = bgModeBtnXPos + BUTTON_WIDTH + GAP;
+		const float sliderWidth = std::clamp(rightEdge - bgOpacityXPos, 40.f, SLIDER_WIDTH);
+		m_bgOpacitySlider.setBounds(D2D1::RectF(bgOpacityXPos, PADDING,
+		                                        bgOpacityXPos + sliderWidth, PADDING + BUTTON_HEIGHT));
 	}
 
 	void FeaturesArea::drawImpl(const RenderContext& renderCtx)
@@ -464,8 +536,11 @@ namespace ui
 		}
 
 		m_syncBtn.draw(renderCtx);
+		m_monitorBtn.draw(renderCtx);
 		m_setBackgroundBtn.draw(renderCtx);
 		m_clearBackgroundBtn.draw(renderCtx);
+		m_bgModeBtn.draw(renderCtx);
+		m_bgOpacitySlider.draw(renderCtx);
 	}
 
 	void FeaturesArea::drawCheckBox(const RenderContext& renderCtx, Button::EState) const

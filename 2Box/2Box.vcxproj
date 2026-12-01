@@ -112,10 +112,14 @@
     </ClCompile>
     <ClCompile Include="ui\control\UI.ScrollBar.cpp" />
     <ClCompile Include="ui\control\UI.ScrollBar.ixx" />
+    <ClCompile Include="ui\control\UI.Slider.cpp" />
+    <ClCompile Include="ui\control\UI.Slider.ixx" />
     <ClCompile Include="ui\core\UI.Core-Background.cpp" />
     <ClCompile Include="ui\core\UI.Core-CommonDlg.cpp" />
     <ClCompile Include="ui\core\UI.Core-WindowBase.cpp" />
     <ClCompile Include="ui\core\UI.Core.ixx" />
+    <ClCompile Include="ui\monitor\UI.MonitorWindow.ixx" />
+    <ClCompile Include="ui\monitor\UI.MonitorWindow.cpp" />
     <ClCompile Include="ui\page\UI.Page-Download.ixx">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
@@ -128,7 +132,10 @@
     <ClCompile Include="ui\UI.MainWindow.ixx" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="res\embed_dll.rc" />
+    <ResourceCompile Include="res\embed_dll.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="res\background.jpg" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\BuildDllHelper\BuildDllHelper.vcxproj">
@@ -241,7 +248,7 @@
       <AdditionalManifestFiles>$(ProjectDir)res\extra.manifest %(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
     <ResourceCompile>
-      <AdditionalIncludeDirectories>$(SolutionDir)\common\header_units\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)\common\header_units\;$(ProjectDir)res\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -274,7 +281,7 @@
       <AdditionalManifestFiles>$(ProjectDir)res\extra.manifest %(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
     <ResourceCompile>
-      <AdditionalIncludeDirectories>$(SolutionDir)\common\header_units\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)\common\header_units\;$(ProjectDir)res\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>RC_NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ResourceCompile>
   </ItemDefinitionGroup>
@@ -305,7 +312,7 @@
       <AdditionalManifestFiles>$(ProjectDir)res\extra.manifest %(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
     <ResourceCompile>
-      <AdditionalIncludeDirectories>$(SolutionDir)\common\header_units\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)\common\header_units\;$(ProjectDir)res\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>RC_WIN64;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ResourceCompile>
   </ItemDefinitionGroup>
@@ -339,7 +346,7 @@
       <AdditionalManifestFiles>$(ProjectDir)res\extra.manifest %(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
     <ResourceCompile>
-      <AdditionalIncludeDirectories>$(SolutionDir)\common\header_units\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)\common\header_units\;$(ProjectDir)res\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>RC_NDEBUG;RC_WIN64;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ResourceCompile>
   </ItemDefinitionGroup>

@@ -2,6 +2,7 @@
 #error 此文件不能用 Microsoft Visual C++ 编辑
 #endif //APSTUDIO_INVOKED
 
+#include "resource.h"
 
 /////////////////////////////////////////////////////////////////////////////
 // 在此处添加手动编辑的资源...

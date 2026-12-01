@@ -447,6 +447,8 @@ namespace ui
 
 	protected:
 		const RenderContext& renderContext() const { return m_renderCtx; }
+		// 记录当前窗口外框尺寸为固定尺寸，之后用户交互（拖拽边框/贴靠）无法改变窗口大小
+		void lockCurrentSizeAsFixed();
 
 	protected:
 		virtual HResult onRender();
@@ -492,6 +494,9 @@ namespace ui
 		{
 		}
 
+		// 锁定尺寸后限制最小/最大跟踪尺寸，阻止拖拽边框与系统贴靠改变窗口大小
+		virtual void onGetMinMaxInfo(LParam lParam);
+
 	private:
 		HWND createWindowInternal(DWORD dwExStyle, LPCWSTR lpWindowName, DWORD dwStyle,
 		                          int X, int Y, int nWidth, int nHeight, HWND hWndParent, HMENU hMenu);
@@ -514,6 +519,9 @@ namespace ui
 
 	private:
 		HWND m_hWnd{nullptr};
+		// 固定尺寸（物理像素，含边框）；均为 0 表示允许自由调整
+		LONG m_fixedWidth{0};
+		LONG m_fixedHeight{0};
 		bool m_bIsExitAppWhenWindowDestroyed{false};
 		bool m_bIsMouseTracking{false};
 		DpiInfo m_dpiInfo{};
@@ -614,6 +622,31 @@ namespace ui
 
 	// 应用背景图片（仅界面效果的全局状态，持久化由调用方负责）
 	export inline constexpr std::wstring_view BACKGROUND_IMAGE_SETTING_NAME = L"BackgroundImagePath";
+	// 设置值中使用该标记表示当前使用的是程序内嵌的默认背景图
+	export inline constexpr std::wstring_view DEFAULT_BACKGROUND_SETTING_VALUE = L"@builtin-background";
+	export inline constexpr std::wstring_view BACKGROUND_FIT_MODE_SETTING_NAME = L"BackgroundFitMode";
+	export inline constexpr std::wstring_view BACKGROUND_OPACITY_SETTING_NAME = L"BackgroundOpacity";
+
+	// 背景图缩放方式：Contain 整图可见留边 / Cover 等比铺满裁边 / Stretch 拉伸铺满
+	export enum class BackgroundFitMode
+	{
+		Contain = 0,
+		Cover = 1,
+		Stretch = 2,
+	};
+
+	export BackgroundFitMode background_fit_mode();
+	export void set_background_fit_mode(BackgroundFitMode mode);
+	// 按 Contain -> Cover -> Stretch 的顺序切换到下一个模式，返回切换后的模式
+	export BackgroundFitMode cycle_background_fit_mode();
+	export std::wstring_view background_fit_mode_name(BackgroundFitMode mode);
+
+	// 背景图不透明度，0.0 完全透明 ~ 1.0 完全不透明
+	export float background_opacity();
+	export void set_background_opacity(float opacity);
+	// 不透明度对应的百分比文本，如 L"60%"
+	export std::wstring background_opacity_text();
+
 	// 校验图片文件是否可以解码用作背景图片
 	export bool validate_image_file(std::wstring_view imagePath);
 	// 将图片复制到 dataDir 下的固定背景文件（保留原扩展名并替换旧背景文件），返回复制后的文件名；失败返回 std::nullopt
@@ -622,6 +655,8 @@ namespace ui
 	export void remove_background_image_files(std::wstring_view dataDir);
 	// 加载并设置背景图片，失败（文件不存在/格式不支持）返回 false
 	export bool set_app_background_image(std::wstring_view imagePath);
+	// 加载并设置为内嵌在程序资源中的默认背景图，失败返回 false
+	export bool set_default_app_background_image();
 	export void clear_app_background_image();
 	export bool has_app_background_image();
 	// 设备资源丢失（如显卡驱动重置）后需要释放由渲染目标创建的位图

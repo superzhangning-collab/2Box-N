@@ -90,10 +90,14 @@ namespace ui
 		const UniqueComPtr<ID2D1SolidColorBrush>& solidBrush = renderCtx.brush;
 		const auto drawSize = size();
 
-		// 设置了背景图片时使用半透明白色底，让背景图片透出且保证文字可读
-		solidBrush->SetColor(ui::has_app_background_image()
-			                     ? D2D1::ColorF(0xFFFFFF, 0.7f)
-			                     : D2D1::ColorF(0xFFFFFF));
+		// 面板白底与背景不透明度反向联动：背景越实，白底越透，避免把背景图冲淡
+		float panelAlpha = 1.f;
+		if (ui::has_app_background_image())
+		{
+			const float remain = 1.f - ui::background_opacity();
+			panelAlpha = remain < 0.f ? 0.f : (remain > 1.f ? 1.f : remain);
+		}
+		solidBrush->SetColor(D2D1::ColorF(0xFFFFFF, panelAlpha));
 		renderTarget->FillRectangle(D2D1::RectF(0.f, 0.f, drawSize.width, drawSize.height), solidBrush);
 
 		solidBrush->SetColor(D2D1::ColorF(0xe0e0e0));
@@ -113,7 +117,7 @@ namespace ui
 		{
 			// 没有环境时给出提示，避免侧边栏空白
 			const D2D1_RECT_F hintRect = m_envCardsArea->getBounds();
-			solidBrush->SetColor(D2D1::ColorF(0x999999));
+			solidBrush->SetColor(D2D1::ColorF(0xFF0000));
 			IDWriteTextFormat* const tipsFormat = app().textFormat().pTipsFormat;
 			const DWRITE_TEXT_ALIGNMENT oldAlignment = tipsFormat->GetTextAlignment();
 			tipsFormat->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
