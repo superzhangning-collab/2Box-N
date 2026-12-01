@@ -151,12 +151,12 @@ private:
 class MainApp
 {
 public:
-	static constexpr std::wstring_view appName{L"MHDK"};
-	static constexpr std::string_view appNameA{"MHDK"};
+	static constexpr std::wstring_view appName{L"2Box"};
+	static constexpr std::string_view appNameA{"2Box"};
 	// 版本号：与 2Box\res\2Box.rc 里的 FileVersion/ProductVersion 保持一致
-	static constexpr std::wstring_view appVersion{L"2.1.3"};
+	static constexpr std::wstring_view appVersion{L"2.1.4"};
 	// 窗口标题与标题栏显示的完整名称（名字 + 版本号）
-	static constexpr std::wstring_view appTitle{L"MHDK 2.1.3 By:lightning"};
+	static constexpr std::wstring_view appTitle{L"2Box_2.1.4 "};
 
 public:
 	HINSTANCE moduleInstance() const noexcept { return m_hInstance; }
